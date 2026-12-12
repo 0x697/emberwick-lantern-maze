@@ -1,4 +1,4 @@
-// Screenshot staging: ?shot=cover, ?shot=start, ?shot=door and ?shot=finish
+// Screenshot staging: ?shot=cover, ?shot=wisp, ?shot=door and ?shot=finish
 // put the real game into honest mid-run states (a walked trail, a filled map,
 // keys in hand) so screenshots show the game a player actually reaches.
 import { keyOf } from './pathfinding.js';
@@ -86,10 +86,32 @@ function stageCover(state) {
   revealAroundPlayer(state);
 }
 
-function stageStart(state) {
-  startLevel(state, 0);
-  state.clock = 4;
-  state.screen = 'title';
+function stageWisp(state) {
+  // The penalty frame: a wisp has just brushed the lantern mid-run, so the
+  // cost of a wrong turn is on screen, not only in the legend. Time and oil
+  // already carry the hit, exactly as checkWispTouch leaves them.
+  startLevel(state, 2);
+  state.clock = 24;
+  // Solution step 72 is on the second wisp's patrol, so the wisp in the
+  // frame is the one that just touched the player.
+  walkSolutionTo(state, 72);
+  state.openDoorIds = new Set([0]);
+  state.keysCollected = new Set([0, 1]);
+  state.keysHeld = 1;
+  collectEmbers(state, 9);
+  state.time = 201.4;
+  state.levelTime = 71.4;
+  state.moves = 79;
+  state.totalMoves = 223;
+  state.score = 3400;
+  state.oil = 47;
+  state.penalties = 5;
+  state.flash = 0.45;
+  state.wispCooldown = 2.6;
+  state.screen = 'playing';
+  state.message = 'A wisp brushes your lantern. +5 seconds, oil splashed.';
+  state.messageUntil = state.clock + 30;
+  placeWispNear(state, 1, state.player, 1);
   revealAroundPlayer(state);
 }
 
@@ -147,7 +169,7 @@ function stageFinish(state) {
 
 export function applyShot(state, shot) {
   if (shot === 'cover' || shot === 'play') stageCover(state);
-  else if (shot === 'start') stageStart(state);
+  else if (shot === 'wisp' || shot === 'start') stageWisp(state);
   else if (shot === 'door') stageDoor(state);
   else if (shot === 'finish' || shot === 'end') stageFinish(state);
   else return false;

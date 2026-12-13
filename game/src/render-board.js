@@ -57,7 +57,7 @@ function drawFloors(ctx, state, geometry) {
       const explored = state.explored.has(keyOf(x, y));
       const visible = state.visible.has(keyOf(x, y));
       if (!explored) {
-        ctx.fillStyle = '#0a1230';
+        ctx.fillStyle = (x + y) % 2 === 0 ? '#141f47' : '#101a3d';
         ctx.fillRect(left, top, geometry.cell + 0.5, geometry.cell + 0.5);
         if (cellHash(x, y, 4) > 0.72) {
           ctx.fillStyle = 'rgba(157,176,221,0.16)';
@@ -75,7 +75,7 @@ function drawFloors(ctx, state, geometry) {
       if (visible) {
         const distance = Math.hypot(x - player.renderX, y - player.renderY);
         const warmth = Math.max(0, 1 - distance / (lanternRadius(state) + 0.6));
-        ctx.fillStyle = 'rgba(255,183,71,' + (warmth * 0.2).toFixed(3) + ')';
+        ctx.fillStyle = 'rgba(255,183,71,' + (warmth * 0.3).toFixed(3) + ')';
         ctx.fillRect(left, top, geometry.cell + 0.5, geometry.cell + 0.5);
       }
       // A few stone flecks keep big floors from reading as flat colour.
@@ -90,19 +90,19 @@ function drawFloors(ctx, state, geometry) {
 function wallSegment(ctx, x1, y1, x2, y2, cell) {
   ctx.lineCap = 'round';
   ctx.strokeStyle = '#0c2f36';
-  ctx.lineWidth = Math.max(5, cell * 0.24);
+  ctx.lineWidth = Math.max(6, cell * 0.3);
   ctx.beginPath();
   ctx.moveTo(x1, y1 + 2);
   ctx.lineTo(x2, y2 + 2);
   ctx.stroke();
   ctx.strokeStyle = PALETTE.tealWall;
-  ctx.lineWidth = Math.max(4, cell * 0.19);
+  ctx.lineWidth = Math.max(5, cell * 0.24);
   ctx.beginPath();
   ctx.moveTo(x1, y1);
   ctx.lineTo(x2, y2);
   ctx.stroke();
   ctx.strokeStyle = PALETTE.tealWallTop;
-  ctx.lineWidth = Math.max(1.6, cell * 0.055);
+  ctx.lineWidth = Math.max(2.4, cell * 0.085);
   ctx.beginPath();
   ctx.moveTo(x1, y1 - cell * 0.045);
   ctx.lineTo(x2, y2 - cell * 0.045);
@@ -114,7 +114,7 @@ function drawWalls(ctx, state, geometry) {
   // Faint stone silhouettes in the fog first: the maze shape is always there,
   // and explored corridors light up against it as the lantern passes.
   ctx.save();
-  ctx.globalAlpha = 0.17;
+  ctx.globalAlpha = 0.42;
   for (const cell of maze.cells) {
     if (state.explored.has(keyOf(cell.x, cell.y))) continue;
     const left = geometry.ox + cell.x * geometry.cell;
@@ -143,8 +143,8 @@ function drawWalls(ctx, state, geometry) {
 function drawTrail(ctx, state, geometry) {
   if (state.trail.length < 2) return;
   ctx.save();
-  ctx.strokeStyle = 'rgba(255,200,87,0.34)';
-  ctx.lineWidth = Math.max(2, geometry.cell * 0.09);
+  ctx.strokeStyle = 'rgba(255,200,87,0.55)';
+  ctx.lineWidth = Math.max(3, geometry.cell * 0.13);
   ctx.setLineDash([1, Math.max(5, geometry.cell * 0.28)]);
   ctx.lineCap = 'round';
   ctx.beginPath();
@@ -158,20 +158,26 @@ function drawTrail(ctx, state, geometry) {
   ctx.restore();
 }
 
-function drawExitArch(ctx, state, geometry) {
+function drawExitBeaconArch(ctx, state, geometry) {
   const at = cellCenter(geometry, state.maze.exit.x, state.maze.exit.y);
   const cell = geometry.cell;
   const pulse = 0.72 + Math.sin(state.clock * 3.2) * 0.14;
   ctx.save();
   ctx.translate(at.x, at.y);
-  ctx.scale(1.24, 1.24);
+  ctx.scale(1.62, 1.62);
   ctx.translate(-at.x, -at.y);
-  const glow = ctx.createRadialGradient(at.x, at.y, 2, at.x, at.y, cell * 1.55);
+  // A vertical beacon so the way out is findable through fog at a glance.
+  const beam = ctx.createLinearGradient(at.x, at.y - cell * 2.6, at.x, at.y);
+  beam.addColorStop(0, 'rgba(255,214,110,0)');
+  beam.addColorStop(1, 'rgba(255,214,110,0.34)');
+  ctx.fillStyle = beam;
+  ctx.fillRect(at.x - cell * 0.3, at.y - cell * 2.6, cell * 0.6, cell * 2.6);
+  const glow = ctx.createRadialGradient(at.x, at.y, 2, at.x, at.y, cell * 1.9);
   glow.addColorStop(0, 'rgba(255,214,110,' + (0.55 * pulse).toFixed(3) + ')');
   glow.addColorStop(1, 'rgba(255,214,110,0)');
   ctx.fillStyle = glow;
   ctx.beginPath();
-  ctx.arc(at.x, at.y, cell * 1.55, 0, Math.PI * 2);
+  ctx.arc(at.x, at.y, cell * 1.9, 0, Math.PI * 2);
   ctx.fill();
   // The arch itself: two posts, a curved lintel and light inside.
   ctx.strokeStyle = PALETTE.gold;
@@ -192,10 +198,17 @@ function drawExitArch(ctx, state, geometry) {
   ctx.closePath();
   ctx.fill();
   ctx.fillStyle = '#3a2403';
-  ctx.font = '800 ' + Math.max(10, cell * 0.34) + 'px system-ui, sans-serif';
+  roundedRect(ctx, at.x - cell * 0.42, at.y - cell * 0.02, cell * 0.84, cell * 0.42, cell * 0.12);
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.gold;
+  ctx.lineWidth = Math.max(2, cell * 0.06);
+  roundedRect(ctx, at.x - cell * 0.42, at.y - cell * 0.02, cell * 0.84, cell * 0.42, cell * 0.12);
+  ctx.stroke();
+  ctx.fillStyle = '#ffd166';
+  ctx.font = '900 ' + Math.max(12, cell * 0.36) + 'px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('EXIT', at.x, at.y + cell * 0.14);
+  ctx.fillText('EXIT', at.x, at.y + cell * 0.2);
   ctx.restore();
 }
 
@@ -230,7 +243,15 @@ function drawDoor(ctx, at, cell, open) {
     ctx.restore();
     return;
   }
-  ctx.fillStyle = '#6b3d12';
+  const doorGlow = ctx.createRadialGradient(0, 0, 1, 0, 0, cell * 0.95);
+  doorGlow.addColorStop(0, 'rgba(255,183,3,0.45)');
+  doorGlow.addColorStop(1, 'rgba(255,183,3,0)');
+  ctx.fillStyle = doorGlow;
+  ctx.beginPath();
+  ctx.arc(0, 0, cell * 0.95, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.scale(1.22, 1.22);
+  ctx.fillStyle = '#8a5214';
   roundedRect(ctx, -cell * 0.38, -cell * 0.42, cell * 0.76, cell * 0.84, cell * 0.1);
   ctx.fill();
   ctx.strokeStyle = PALETTE.gold;
@@ -264,14 +285,21 @@ function drawOneWayGate(ctx, state, geometry, gate) {
   ctx.save();
   ctx.translate(midX, midY);
   ctx.rotate(Math.atan2(gate.dy, gate.dx));
+  ctx.fillStyle = 'rgba(124,58,237,0.5)';
+  ctx.beginPath();
+  ctx.arc(0, 0, cell * 0.46, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#e9dcff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
   ctx.strokeStyle = PALETTE.violet;
-  ctx.lineWidth = Math.max(2.4, cell * 0.1);
+  ctx.lineWidth = Math.max(3.6, cell * 0.15);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  for (const shift of [-cell * 0.16, cell * 0.08]) {
+  for (const shift of [-cell * 0.2, cell * 0.1]) {
     ctx.beginPath();
     ctx.moveTo(shift - cell * 0.13, -cell * 0.24);
-    ctx.lineTo(shift + cell * 0.13, 0);
+    ctx.lineTo(shift + cell * 0.18, 0);
     ctx.lineTo(shift - cell * 0.13, cell * 0.24);
     ctx.stroke();
   }
@@ -370,6 +398,7 @@ function drawWisps(ctx, state, geometry) {
     const sway = Math.sin(state.clock * 5 + wisp.phase * 9) * cell * 0.06;
     ctx.save();
     ctx.translate(center.x + sway, center.y + Math.sin(state.clock * 4 + wisp.phase * 7) * cell * 0.05);
+    ctx.scale(1.38, 1.38);
     const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, cell * 0.85);
     glow.addColorStop(0, 'rgba(125,242,255,0.42)');
     glow.addColorStop(1, 'rgba(125,242,255,0)');
@@ -407,7 +436,7 @@ function drawKeeper(ctx, state, geometry) {
   // Lantern light first, so the keeper stands inside the warm pool.
   const radius = lanternRadius(state) * cell;
   const light = ctx.createRadialGradient(at.x, at.y, cell * 0.2, at.x, at.y, radius);
-  light.addColorStop(0, 'rgba(255,196,86,0.3)');
+  light.addColorStop(0, 'rgba(255,196,86,0.42)');
   light.addColorStop(0.55, 'rgba(255,170,60,0.12)');
   light.addColorStop(1, 'rgba(255,170,60,0)');
   ctx.fillStyle = light;
@@ -417,11 +446,16 @@ function drawKeeper(ctx, state, geometry) {
 
   ctx.save();
   ctx.translate(at.x, at.y - bob);
-  ctx.scale(1.18, 1.18);
+  ctx.scale(1.48, 1.48);
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
   ctx.beginPath();
   ctx.ellipse(0, cell * 0.34 + bob, cell * 0.3, cell * 0.1, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.strokeStyle = PALETTE.gold;
+  ctx.lineWidth = Math.max(2.4, cell * 0.07);
+  ctx.beginPath();
+  ctx.ellipse(0, cell * 0.36 + bob, cell * 0.38, cell * 0.14, 0, 0, Math.PI * 2);
+  ctx.stroke();
   // Cloak.
   ctx.fillStyle = '#7c3aed';
   ctx.beginPath();
@@ -483,8 +517,8 @@ function drawFogEdge(ctx, state, geometry) {
   const outer = Math.max(geometry.width, geometry.height) * 0.78;
   const fog = ctx.createRadialGradient(at.x, at.y, inner, at.x, at.y, outer);
   fog.addColorStop(0, 'rgba(4,6,20,0)');
-  fog.addColorStop(0.55, 'rgba(4,6,20,0.13)');
-  fog.addColorStop(1, 'rgba(4,6,20,0.34)');
+  fog.addColorStop(0.55, 'rgba(4,6,20,0.07)');
+  fog.addColorStop(1, 'rgba(4,6,20,0.2)');
   ctx.save();
   roundedRect(ctx, geometry.ox, geometry.oy, geometry.width, geometry.height, 10);
   ctx.clip();
@@ -499,6 +533,26 @@ function drawFogEdge(ctx, state, geometry) {
   }
 }
 
+export function drawPenaltyFloaters(ctx, state, geometry) {
+  for (const floater of state.floaters || []) {
+    const age = state.clock - floater.born;
+    if (age < 0 || age > 1.6) continue;
+    const at = cellCenter(geometry, floater.x, floater.y);
+    const rise = age * geometry.cell * 0.9;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - age / 1.6);
+    ctx.font = '900 ' + Math.max(20, geometry.cell * 0.72) + 'px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = 'rgba(20,4,10,0.9)';
+    const labelY = at.y - geometry.cell * 0.85 - rise;
+    ctx.strokeText(floater.text, at.x, labelY);
+    ctx.fillStyle = floater.colour;
+    ctx.fillText(floater.text, at.x, labelY);
+    ctx.restore();
+  }
+}
+
 export function drawBoard(ctx, state) {
   const geometry = boardGeometry(state.maze);
   drawBoardFrame(ctx, geometry);
@@ -509,9 +563,10 @@ export function drawBoard(ctx, state) {
   drawTrail(ctx, state, geometry);
   drawSmallFeatures(ctx, state, geometry);
   drawWalls(ctx, state, geometry);
-  drawExitArch(ctx, state, geometry);
+  drawExitBeaconArch(ctx, state, geometry);
   drawWisps(ctx, state, geometry);
   drawKeeper(ctx, state, geometry);
+  drawPenaltyFloaters(ctx, state, geometry);
   ctx.restore();
   drawFogEdge(ctx, state, geometry);
   return geometry;

@@ -49,17 +49,17 @@ function drawWrapped(ctx, text, x, y, maxWidth, lineHeight) {
 
 function statChip(ctx, x, label, value, accent) {
   const width = 118;
-  panelBox(ctx, x, 22, width, 62, '#0e1836');
+  panelBox(ctx, x, 20, width, 66, '#0e1836');
   ctx.fillStyle = accent;
   ctx.fillRect(x + 14, 34, 22, 4);
   ctx.fillStyle = PALETTE.muted;
-  ctx.font = '700 12px system-ui, sans-serif';
+  ctx.font = '800 13px system-ui, sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   ctx.fillText(label, x + 14, 56);
   ctx.fillStyle = PALETTE.ink;
-  ctx.font = '800 24px system-ui, sans-serif';
-  ctx.fillText(value, x + 14, 80);
+  ctx.font = '900 27px system-ui, sans-serif';
+  ctx.fillText(value, x + 14, 82);
   return width;
 }
 
@@ -90,9 +90,10 @@ export function drawMinimap(ctx, state) {
   const boxHeight = 252;
   ctx.save();
   ctx.fillStyle = PALETTE.ink;
-  ctx.font = '800 19px system-ui, sans-serif';
+  ctx.font = '900 18px system-ui, sans-serif';
   ctx.textAlign = 'left';
   ctx.fillText('MAP FILLS AS YOU EXPLORE', PANEL.x + 18, PANEL.y + 32);
+  ctx.font = '900 21px system-ui, sans-serif';
   ctx.fillStyle = PALETTE.gold;
   ctx.textAlign = 'right';
   ctx.fillText(exploredPercent(state) + '%', PANEL.x + PANEL.width - 18, PANEL.y + 32);
@@ -112,11 +113,11 @@ export function drawMinimap(ctx, state) {
     if (!state.explored.has(keyOf(mazeCell.x, mazeCell.y))) continue;
     const left = ox + mazeCell.x * cell;
     const top = oy + mazeCell.y * cell;
-    ctx.fillStyle = state.visible.has(keyOf(mazeCell.x, mazeCell.y)) ? '#46579c' : '#26366b';
+    ctx.fillStyle = state.visible.has(keyOf(mazeCell.x, mazeCell.y)) ? '#5b6fc0' : '#33488c';
     ctx.fillRect(left, top, cell + 0.4, cell + 0.4);
   }
-  ctx.strokeStyle = '#8fd8da';
-  ctx.lineWidth = Math.max(1.2, cell * 0.16);
+  ctx.strokeStyle = '#a5f0e8';
+  ctx.lineWidth = Math.max(1.8, cell * 0.22);
   ctx.lineCap = 'round';
   for (const mazeCell of maze.cells) {
     if (!state.explored.has(keyOf(mazeCell.x, mazeCell.y))) continue;
@@ -161,7 +162,7 @@ export function drawMinimap(ctx, state) {
   ctx.beginPath();
   for (let i = 0; i < 10; i++) {
     const angle = -Math.PI / 2 + (i * Math.PI) / 5;
-    const radius = i % 2 === 0 ? Math.max(7, cell * 0.62) : Math.max(3.2, cell * 0.28);
+    const radius = i % 2 === 0 ? Math.max(10, cell * 0.85) : Math.max(4.5, cell * 0.38);
     const px = exitX + Math.cos(angle) * radius;
     const py = exitY + Math.sin(angle) * radius;
     if (i === 0) ctx.moveTo(px, py);
@@ -172,12 +173,16 @@ export function drawMinimap(ctx, state) {
   ctx.strokeStyle = '#fff3c4';
   ctx.lineWidth = 1.6;
   ctx.stroke();
+  ctx.fillStyle = PALETTE.gold;
+  ctx.font = '900 11px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('EXIT', exitX, exitY + Math.max(16, cell * 1.15));
   // Player: white ring around a violet core.
   const playerX = ox + (state.player.renderX + 0.5) * cell;
   const playerY = oy + (state.player.renderY + 0.5) * cell;
   ctx.fillStyle = '#8b5cf6';
   ctx.beginPath();
-  ctx.arc(playerX, playerY, Math.max(4.5, cell * 0.42), 0, Math.PI * 2);
+  ctx.arc(playerX, playerY, Math.max(6, cell * 0.55), 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 2.4;
@@ -224,9 +229,36 @@ function legendRow(ctx, x, y, colour, label, shape) {
     ctx.fill();
   }
   ctx.fillStyle = PALETTE.ink;
-  ctx.font = '600 15px system-ui, sans-serif';
+  ctx.font = '700 16px system-ui, sans-serif';
   ctx.textAlign = 'left';
   ctx.fillText(label, x + 27, y);
+  ctx.restore();
+}
+
+export function drawRouteChangerStrip(ctx) {
+  const chips = [
+    ['KEY > GOLD DOOR', '#ffb703'],
+    ['ONE-WAY >>>', PALETTE.violet],
+    ['WISP +5s', PALETTE.wisp],
+  ];
+  const y = PANEL.y + 388;
+  let x = PANEL.x + 14;
+  ctx.save();
+  ctx.font = '900 13px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  for (const [label, colour] of chips) {
+    const width = ctx.measureText(label).width + 18;
+    ctx.fillStyle = 'rgba(8,13,34,0.9)';
+    roundedRect(ctx, x, y, width, 30, 15);
+    ctx.fill();
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = 2;
+    roundedRect(ctx, x, y, width, 30, 15);
+    ctx.stroke();
+    ctx.fillStyle = colour;
+    ctx.fillText(label, x + width / 2, y + 20);
+    x += width + 8;
+  }
   ctx.restore();
 }
 
@@ -235,16 +267,18 @@ export function drawPanel(ctx, state) {
   panelBox(ctx, PANEL.x, PANEL.y, PANEL.width, PANEL.height);
   drawMinimap(ctx, state);
 
-  const legendY = PANEL.y + 338;
+  const legendY = PANEL.y + 326;
   legendRow(ctx, PANEL.x + 20, legendY, PALETTE.gold, 'Exit arch', 'star');
   legendRow(ctx, PANEL.x + 196, legendY, '#ffb703', 'Key / gold door', 'key');
-  legendRow(ctx, PANEL.x + 20, legendY + 30, PALETTE.violet, 'One-way gate', 'chevron');
-  legendRow(ctx, PANEL.x + 196, legendY + 30, PALETTE.wisp, 'Wisp: +5 sec', 'dot');
-  legendRow(ctx, PANEL.x + 20, legendY + 60, '#ff9f43', 'Ember: +150', 'dot');
-  legendRow(ctx, PANEL.x + 196, legendY + 60, PALETTE.danger, 'Trap: +3 sec', 'dot');
+  legendRow(ctx, PANEL.x + 20, legendY + 26, PALETTE.violet, 'One-way gate', 'chevron');
+  legendRow(ctx, PANEL.x + 196, legendY + 26, PALETTE.wisp, 'Wisp: +5 sec', 'dot');
+  legendRow(ctx, PANEL.x + 20, legendY + 52, '#ff9f43', 'Ember: +150', 'dot');
+  legendRow(ctx, PANEL.x + 196, legendY + 52, PALETTE.danger, 'Trap: +3 sec', 'dot');
+
+  drawRouteChangerStrip(ctx);
 
   const recipe = LEVELS[state.levelIndex];
-  const objectiveY = PANEL.y + 438;
+  const objectiveY = PANEL.y + 446;
   ctx.fillStyle = PALETTE.gold;
   ctx.font = '800 17px system-ui, sans-serif';
   ctx.textAlign = 'left';
@@ -282,20 +316,20 @@ export function drawPanel(ctx, state) {
 export function drawMessagePill(ctx, state) {
   if (!state.message || state.clock >= state.messageUntil || state.screen !== 'playing') return;
   ctx.save();
-  ctx.font = '700 17px system-ui, sans-serif';
+  ctx.font = '800 19px system-ui, sans-serif';
   const width = Math.min(BOARD.width - 60, ctx.measureText(state.message).width + 44);
   const x = BOARD.x + (BOARD.width - width) / 2;
   const y = BOARD.y + BOARD.height - 52;
   ctx.fillStyle = 'rgba(8,13,34,0.88)';
-  roundedRect(ctx, x, y, width, 40, 20);
+  roundedRect(ctx, x, y - 4, width, 46, 23);
   ctx.fill();
   ctx.strokeStyle = PALETTE.gold;
-  ctx.lineWidth = 1.6;
-  roundedRect(ctx, x, y, width, 40, 20);
+  ctx.lineWidth = 2.2;
+  roundedRect(ctx, x, y - 4, width, 46, 23);
   ctx.stroke();
   ctx.fillStyle = PALETTE.parchment;
   ctx.textAlign = 'center';
-  ctx.fillText(state.message, BOARD.x + BOARD.width / 2, y + 26);
+  ctx.fillText(state.message, BOARD.x + BOARD.width / 2, y + 27);
   ctx.restore();
 }
 

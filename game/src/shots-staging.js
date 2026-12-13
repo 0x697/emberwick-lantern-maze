@@ -2,7 +2,7 @@
 // put the real game into honest mid-run states (a walked trail, a filled map,
 // keys in hand) so screenshots show the game a player actually reaches.
 import { keyOf } from './pathfinding.js';
-import { revealAroundPlayer, startLevel } from './game-state.js';
+import { addFloater, revealAroundPlayer, startLevel } from './game-state.js';
 
 function exploreAlongTrail(state, radius) {
   for (const cell of state.trail) {
@@ -111,6 +111,8 @@ function stageWisp(state) {
   state.screen = 'playing';
   state.message = 'A wisp brushes your lantern. +5 seconds, oil splashed.';
   state.messageUntil = state.clock + 30;
+  addFloater(state, '+5 SECONDS', '#ff8b96');
+  state.floaters[0].born = state.clock - 0.25;
   placeWispNear(state, 1, state.player, 1);
   revealAroundPlayer(state);
 }
@@ -132,6 +134,9 @@ function stageDoor(state) {
   state.screen = 'playing';
   state.message = 'Brass key in hand. Step into the gold door to open it.';
   state.messageUntil = state.clock + 30;
+  addFloater(state, 'KEY HELD', '#ffb703');
+  state.floaters[0].born = state.clock - 0.25;
+  state.floaters[0].x += 1.7;
   // Make sure the door and the ground beyond it read in the shot.
   for (let y = door.y - 2; y <= door.y + 2; y++) {
     for (let x = door.x - 2; x <= door.x + 2; x++) {

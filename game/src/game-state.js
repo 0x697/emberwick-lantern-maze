@@ -40,6 +40,7 @@ export function createRun(seedBase) {
     bump: { dx: 0, dy: 0, t: 0 },
     wispCooldown: 0,
     flash: 0,
+    floaters: [],
     levelResults: [],
     clock: 0,
   };
@@ -70,6 +71,7 @@ export function startLevel(state, levelIndex) {
   state.pathQueue = [];
   state.wispCooldown = 0;
   state.flash = 0;
+  state.floaters = [];
   revealAroundPlayer(state);
   say(state, LEVELS[levelIndex].lesson, 6);
 }
@@ -199,6 +201,7 @@ function arriveAtCell(state) {
     state.embersTaken.add(key);
     state.embersTotal += 1;
     state.score += 150;
+    addFloater(state, '+150 EMBER', '#ffb703');
     say(state, 'Ember gathered. +150', 1.6);
     emit(state, 'ember');
   }
@@ -218,7 +221,13 @@ function arriveAtCell(state) {
   }
 }
 
+export function addFloater(state, text, colour) {
+  state.floaters.push({ text, colour, x: state.player.renderX, y: state.player.renderY, born: state.clock });
+  if (state.floaters.length > 4) state.floaters.shift();
+}
+
 function addPenalty(state, seconds, text) {
+  addFloater(state, '+' + seconds + ' SECONDS', '#ff8b96');
   state.time += seconds;
   state.levelTime += seconds;
   state.penalties += seconds;
@@ -287,6 +296,7 @@ export function restartLevel(state) {
 
 export function updateRun(state, dt) {
   state.clock += dt;
+  state.floaters = state.floaters.filter((floater) => state.clock - floater.born < 1.6);
   if (state.bump.t > 0) state.bump.t = Math.max(0, state.bump.t - dt);
   if (state.flash > 0) state.flash = Math.max(0, state.flash - dt);
   if (state.screen !== 'playing') return;
